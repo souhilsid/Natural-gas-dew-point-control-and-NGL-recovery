@@ -1,0 +1,22 @@
+project:
+  title: "DWSIM-openLCA Comparative Assessment and Optimization of Natural-Gas Dew-Point Control and NGL Recovery"
+  functional_unit_kg_sales_gas: 1000.0
+  sales_gas_pressure_bar: 65.0
+  sales_gas_temperature_c: 40.0
+  hydrocarbon_dew_point_target_c: -5.0
+  hydrocarbon_dew_point_note: "Project assumption, not an official Qatar pipeline specification."
+  system_boundary: "Operational gate-to-gate with selected ELCD background providers."
+  allocation_method: "system_expansion_credit_placeholder"
+  infrastructure_enabled: false
+validation:
+  maximum_relative_mass_balance_error: 0.001
+  maximum_sales_gas_temperature_c: 42.0
+  minimum_methane_recovery_percent: 98.0
+  minimum_sales_gas_recovery_percent: 90.0
+utilities:
+  auxiliary_power_kw: 20.0
+  cooling_water:
+    mode: makeup_fraction
+    circulation_delta_t_c: 10.0
+    makeup_fraction_of_circulation: 0.02
+

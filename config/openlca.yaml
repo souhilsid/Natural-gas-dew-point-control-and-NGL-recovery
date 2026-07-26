@@ -1,0 +1,29 @@
+openlca:
+  ipc_host: "localhost"
+  ipc_port: 8000
+  database_name: "ELCD_project_database"
+  lcia_method_name: "ReCiPe 2016 Midpoint (H)"
+  calculation_amount_kg_sales_gas: 1000.0
+  foreground_mode: "parameter_update"
+  providers:
+    raw_natural_gas: "<SELECTED ELCD PROCESS NAME OR UUID>"
+    electricity: "<SELECTED ELCD PROCESS NAME OR UUID>"
+    water_supply: "<SELECTED ELCD PROCESS NAME OR UUID>"
+    wastewater_treatment: "<SELECTED ELCD PROCESS NAME OR UUID>"
+  foreground_processes:
+    mechanical_refrigeration: "Sales gas production - Mechanical refrigeration - DWSIM foreground"
+    jt_expansion: "Sales gas production - JT expansion - DWSIM foreground"
+    turboexpander: "Sales gas production - Turboexpander - DWSIM foreground"
+  product_systems:
+    mechanical_refrigeration: "Sales gas product system - Mechanical refrigeration"
+    jt_expansion: "Sales gas product system - JT expansion"
+    turboexpander: "Sales gas product system - Turboexpander"
+openlca_parameter_mapping:
+  raw_gas_kg_per_kg_sales_gas: raw_gas_input_kg_per_kg
+  electricity_kwh_per_kg_sales_gas: electricity_kwh_per_kg
+  fuel_gas_kg_per_kg_sales_gas: fuel_gas_kg_per_kg
+  cooling_water_makeup_kg_per_kg_sales_gas: cooling_water_kg_per_kg
+  methane_air_kg_per_kg_sales_gas: methane_vent_kg_per_kg
+  co2_fossil_air_kg_per_kg_sales_gas: co2_vent_kg_per_kg
+  ngl_kg_per_kg_sales_gas: ngl_output_kg_per_kg
+

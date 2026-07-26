@@ -1,0 +1,5 @@
+scenario_id,technology,feed_kg_h,sales_gas_kg_h,ngl_kg_h,vent_kg_h,net_power_kw,vent_methane_kg_h,vent_co2_kg_h
+MR_BASE,mechanical_refrigeration,10000,9400,580,20,595,12,1
+JT_BASE,jt_expansion,10000,9300,660,40,460,28,1
+TE_BASE,turboexpander,10000,9250,735,15,230,8,1
+

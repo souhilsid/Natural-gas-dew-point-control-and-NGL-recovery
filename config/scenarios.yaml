@@ -1,0 +1,39 @@
+scenarios:
+  - id: MR_BASE
+    technology: mechanical_refrigeration
+    dwsim_file: models/dwsim/mechanical_refrigeration.dwxmz
+    separator_temperature_c: -15.0
+    compressor_efficiency: 0.75
+    heat_exchanger_approach_c: 5.0
+    refrigeration_evaporation_temperature_c: -25.0
+
+  - id: JT_BASE
+    technology: jt_expansion
+    dwsim_file: models/dwsim/jt_expansion.dwxmz
+    valve_outlet_pressure_bar: 40.0
+    separator_temperature_c: -18.0
+    compressor_efficiency: 0.75
+    heat_exchanger_approach_c: 5.0
+
+  - id: TE_BASE
+    technology: turboexpander
+    dwsim_file: models/dwsim/turboexpander.dwxmz
+    expander_outlet_pressure_bar: 40.0
+    expander_efficiency: 0.80
+    recompressor_efficiency: 0.75
+    heat_exchanger_approach_c: 5.0
+    sales_gas_delivery_pressure_bar: 65.0
+
+electricity_sensitivity:
+  low_impact_multiplier: 0.70
+  reference_multiplier: 1.00
+  high_impact_multiplier: 1.30
+
+constraints:
+  minimum_sales_gas_pressure_bar: 65.0
+  maximum_sales_gas_temperature_c: 42.0
+  maximum_hydrocarbon_dew_point_c: -5.0
+  minimum_methane_recovery_percent: 98.0
+  minimum_sales_gas_recovery_percent: 90.0
+  require_dwsim_convergence: true
+

@@ -1,0 +1,14 @@
+dwsim_objects:
+  feed_stream: FEED
+  sales_gas_stream: SALES-GAS
+  ngl_stream: NGL
+  vent_stream: VENT
+  main_separator: SEP-LT
+  jt_valve: VALVE-JT
+  turboexpander: EXP-01
+  recompressor: COMP-REC
+  refrigeration_compressor: COMP-REF
+  product_compressor: COMP-PROD
+  feed_heat_exchanger: HX-01
+  chiller: CHILLER-01
+

@@ -1,0 +1,242 @@
+from __future__ import annotations
+
+import json
+import uuid
+from pathlib import Path
+import sys
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+import olca_ipc
+import olca_schema as o
+
+
+PARAMETERS = {
+    "raw_gas_kg_per_kg_sales_gas": 1.08,
+    "electricity_kwh_per_kg_sales_gas": 0.05,
+    "fuel_gas_kg_per_kg_sales_gas": 0.0,
+    "cooling_water_makeup_kg_per_kg_sales_gas": 0.0,
+    "methane_air_kg_per_kg_sales_gas": 0.0,
+    "co2_fossil_air_kg_per_kg_sales_gas": 0.0,
+    "ngl_kg_per_kg_sales_gas": 0.05,
+    "wastewater_kg_per_kg_sales_gas": 0.0,
+}
+
+
+def ref(model) -> o.Ref:
+    return o.Ref(
+        id=model.id,
+        name=model.name,
+        category=getattr(model, "category", None),
+        ref_type=getattr(o.RefType, model.__class__.__name__, None),
+    )
+
+
+def unit_ref(unit: o.Unit) -> o.Ref:
+    return o.Ref(id=unit.id, name=unit.name)
+
+
+def get_unit(client, group_name: str, unit_name: str) -> o.Ref:
+    group_ref = client.find(o.UnitGroup, group_name)
+    group = client.get(o.UnitGroup, group_ref.id)
+    for unit in group.units:
+        if unit.name == unit_name:
+            return unit_ref(unit)
+    raise RuntimeError(f"Unit {unit_name} not found in {group_name}")
+
+
+def get_or_create_flow(client, name: str, flow_type: o.FlowType, flow_property: o.Ref) -> o.Ref:
+    existing = client.find(o.Flow, name)
+    if existing:
+        return existing
+    flow = o.Flow(
+        id=str(uuid.uuid5(uuid.NAMESPACE_URL, "dwsim-openlca-ngl-flow-" + name)),
+        name=name,
+        category="DWSIM-openLCA foreground",
+        flow_type=flow_type,
+        flow_properties=[
+            o.FlowPropertyFactor(flow_property=flow_property, conversion_factor=1.0, is_ref_flow_property=True)
+        ],
+    )
+    return client.put(flow)
+
+
+def find_exact(client, model_type, name: str) -> o.Ref:
+    found = client.find(model_type, name)
+    if not found:
+        raise RuntimeError(f"Required openLCA object not found: {name}")
+    return found
+
+
+def elementary_flow(client, name: str, category_contains: str | None = None) -> o.Ref:
+    for flow in client.get_descriptors(o.Flow):
+        if flow.name != name:
+            continue
+        if category_contains and category_contains.lower() not in (flow.category or "").lower():
+            continue
+        return flow
+    raise RuntimeError(f"Elementary flow not found: {name} / {category_contains}")
+
+
+def create_process(
+    client,
+    process_name: str,
+    sales_flow: o.Ref,
+    ngl_flow: o.Ref,
+    electricity_flow: o.Ref,
+    electricity_provider: o.Ref,
+    raw_gas_flow: o.Ref,
+    methane_flow: o.Ref,
+    co2_flow: o.Ref,
+    mass: o.Ref,
+    energy: o.Ref,
+    kg: o.Ref,
+    kwh: o.Ref,
+) -> o.Ref:
+    process_id = str(uuid.uuid5(uuid.NAMESPACE_URL, "dwsim-openlca-ngl-process-" + process_name))
+    exchanges = [
+        o.Exchange(
+            internal_id=1,
+            flow=sales_flow,
+            flow_property=mass,
+            unit=kg,
+            amount=1.0,
+            is_input=False,
+            is_quantitative_reference=True,
+        ),
+        o.Exchange(
+            internal_id=2,
+            flow=raw_gas_flow,
+            flow_property=mass,
+            unit=kg,
+            amount_formula="raw_gas_kg_per_kg_sales_gas",
+            is_input=True,
+        ),
+        o.Exchange(
+            internal_id=3,
+            flow=electricity_flow,
+            flow_property=energy,
+            unit=kwh,
+            amount_formula="electricity_kwh_per_kg_sales_gas",
+            is_input=True,
+            default_provider=electricity_provider,
+        ),
+        o.Exchange(
+            internal_id=4,
+            flow=methane_flow,
+            flow_property=mass,
+            unit=kg,
+            amount_formula="methane_air_kg_per_kg_sales_gas",
+            is_input=False,
+        ),
+        o.Exchange(
+            internal_id=5,
+            flow=co2_flow,
+            flow_property=mass,
+            unit=kg,
+            amount_formula="co2_fossil_air_kg_per_kg_sales_gas",
+            is_input=False,
+        ),
+        o.Exchange(
+            internal_id=6,
+            flow=ngl_flow,
+            flow_property=mass,
+            unit=kg,
+            amount_formula="ngl_kg_per_kg_sales_gas",
+            is_input=False,
+            is_avoided_product=True,
+        ),
+    ]
+    process = o.Process(
+        id=process_id,
+        name=process_name,
+        category="DWSIM-openLCA foreground",
+        process_type=o.ProcessType.UNIT_PROCESS,
+        last_internal_id=6,
+        exchanges=exchanges,
+        parameters=[
+            o.Parameter(name=name, value=value, is_input_parameter=True, parameter_scope=o.ParameterScope.PROCESS_SCOPE)
+            for name, value in PARAMETERS.items()
+        ],
+        description=(
+            "Parameterized foreground process generated by scripts/setup_openlca_foreground.py. "
+            "Exchange amounts are overwritten from DWSIM normalized inventory during calculation."
+        ),
+    )
+    return client.put(process)
+
+
+def main() -> None:
+    config = yaml.safe_load((ROOT / "config" / "openlca.yaml").read_text(encoding="utf-8"))["openlca"]
+    client = olca_ipc.Client(int(config["ipc_port"]))
+
+    mass = find_exact(client, o.FlowProperty, "Mass")
+    energy = find_exact(client, o.FlowProperty, "Energy")
+    kg = get_unit(client, "Units of mass", "kg")
+    kwh = get_unit(client, "Units of energy", "kWh")
+
+    sales_flow = get_or_create_flow(client, "Sales gas, on specification", o.FlowType.PRODUCT_FLOW, mass)
+    ngl_flow = get_or_create_flow(client, "NGL co-product, DWSIM foreground", o.FlowType.PRODUCT_FLOW, mass)
+
+    raw_gas_flow = find_exact(client, o.Flow, "Gas, natural, feedstock, 46.8 MJ per kg, in ground")
+    methane_flow = elementary_flow(client, "Methane, fossil", "Emission to air/unspecified")
+    co2_flow = elementary_flow(client, "Carbon dioxide, fossil", "Emission to air/unspecified")
+    electricity_flow = find_exact(client, o.Flow, "electricity mix")
+    electricity_provider = o.Ref(
+        id="0a1b40db-5645-4db8-a887-eb09300b7b74",
+        name="Electricity Mix, consumption mix, at consumer, AC, 1kV - 60kV",
+        ref_type=o.RefType.Process,
+    )
+
+    report = {"flows": {}, "processes": {}, "product_systems": {}}
+    for technology, process_name in config["foreground_processes"].items():
+        process_ref = create_process(
+            client,
+            process_name,
+            sales_flow,
+            ngl_flow,
+            electricity_flow,
+            electricity_provider,
+            raw_gas_flow,
+            methane_flow,
+            co2_flow,
+            mass,
+            energy,
+            kg,
+            kwh,
+        )
+        product_system_name = config["product_systems"][technology]
+        existing_ps = client.find(o.ProductSystem, product_system_name)
+        if existing_ps:
+            ps_ref = existing_ps
+        else:
+            ps_ref = client.create_product_system(
+                process_ref,
+                o.LinkingConfig(provider_linking=o.ProviderLinking.PREFER_DEFAULTS, prefer_unit_processes=True),
+            )
+            ps = client.get(o.ProductSystem, ps_ref.id)
+            ps.name = product_system_name
+            client.put(ps)
+            ps_ref = client.find(o.ProductSystem, product_system_name) or ps_ref
+        report["processes"][technology] = {"name": process_name, "id": process_ref.id}
+        report["product_systems"][technology] = {"name": product_system_name, "id": ps_ref.id}
+
+    report["flows"] = {
+        "sales_gas": sales_flow.id,
+        "ngl": ngl_flow.id,
+        "raw_gas": raw_gas_flow.id,
+        "electricity": electricity_flow.id,
+        "methane_air": methane_flow.id,
+        "co2_air": co2_flow.id,
+    }
+    output = ROOT / "outputs" / "openlca" / "foreground_setup.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()

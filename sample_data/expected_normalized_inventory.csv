@@ -1,0 +1,5 @@
+scenario_id,raw_gas_kg_per_fu,electricity_kwh_per_fu,ngl_kg_per_fu,methane_air_kg_per_fu,co2_air_kg_per_fu
+MR_BASE,1063.829787,63.297872,61.702128,1.276596,0.106383
+JT_BASE,1075.268817,49.462366,70.967742,3.010753,0.107527
+TE_BASE,1081.081081,24.864865,79.459459,0.864865,0.108108
+

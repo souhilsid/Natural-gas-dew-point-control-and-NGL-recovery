@@ -1,0 +1,17 @@
+feed:
+  flow_kg_h: 10000.0
+  temperature_c: 35.0
+  pressure_bar: 70.0
+  thermodynamic_package: "Peng-Robinson"
+  normalize_composition_if_needed: false
+  composition_mol_fraction:
+    methane: 0.850
+    ethane: 0.070
+    propane: 0.035
+    isobutane: 0.010
+    n-butane: 0.015
+    isopentane: 0.005
+    n-pentane: 0.005
+    nitrogen: 0.005
+    carbon_dioxide: 0.005
+

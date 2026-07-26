@@ -1,0 +1,8 @@
+result_column,chart_label,recipe_category,normalisation_set,normalisation_factor,chart_scale_multiplier
+climate_change_kg_co2eq_per_fu,Climate change,Global warming,World (2010) H,7987.220447284344,1000.0
+fossil_resource_indicator,Fossil resources,Fossil resource scarcity,World (2010) H,980.3921568627451,1000.0
+acidification_indicator,Acidification,Terrestrial acidification,World (2010) H,40.983606557377044,1000.0
+particulate_matter_indicator,Particulate matter,Fine particulate matter formation,World (2010) H,25.57544757033248,1000.0
+water_consumption_indicator,Water consumption,Water consumption,World (2010) H,266.6666666666667,1000.0
+human_toxicity_indicator,Human toxicity,Human non-carcinogenic toxicity,World (2010) H,149.03129657228018,1000.0
+freshwater_ecotoxicity_indicator,Freshwater ecotoxicity,Freshwater ecotoxicity,World (2010) H,1.2269938650306749,1000.0
